@@ -5,7 +5,7 @@ import { EmptyState, PageHeader, QueryGate, SampleNotice } from "@/components/co
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
-import { Textarea } from "@/components/ui/input"
+import { Input, Textarea } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { OUTREACH_LABEL } from "@/constants/labels"
 import { useDocumentTitle } from "@/hooks/useDocumentTitle"
@@ -30,6 +30,7 @@ export function ApprovalsPage() {
   const [editing, setEditing] = useState<string | null>(null)
   const [body, setBody] = useState("")
   const [subject, setSubject] = useState("")
+  const [editError, setEditError] = useState("")
   const [opening, setOpening] = useState<ApprovalView | null>(null)
 
   const groups = {
@@ -82,12 +83,29 @@ export function ApprovalsPage() {
                       {editing === item.id ? (
                         <div className="mt-3 space-y-2">
                           {item.channel === "email" ? (
-                            <input className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm" value={subject} onChange={(event) => setSubject(event.target.value)} aria-label="Subject" />
+                            <Input value={subject} onChange={(event) => setSubject(event.target.value)} aria-label="Subject" />
                           ) : null}
                           <Textarea value={body} onChange={(event) => setBody(event.target.value)} aria-label="Draft message" />
+                          {editError ? <p className="text-sm text-destructive" role="alert">{editError}</p> : null}
                           <div className="flex gap-2">
-                            <Button size="sm" onClick={() => saveBody.mutate({ id: item.message.id, body, subject })}>Save edit</Button>
-                            <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
+                            <Button
+                              size="sm"
+                              disabled={saveBody.isPending}
+                              onClick={() => {
+                                if (body.trim().length < 20) {
+                                  setEditError("Write at least a short message.")
+                                  return
+                                }
+                                setEditError("")
+                                saveBody.mutate(
+                                  { id: item.message.id, body, subject },
+                                  { onSuccess: () => setEditing(null) },
+                                )
+                              }}
+                            >
+                              {saveBody.isPending ? "Saving" : "Save edit"}
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => { setEditing(null); setEditError("") }}>Cancel</Button>
                           </div>
                         </div>
                       ) : (
@@ -95,14 +113,14 @@ export function ApprovalsPage() {
                       )}
                       <div className="mt-4 flex flex-wrap gap-2">
                         {item.status === "pending" || item.status === "approved" ? (
-                          <Button size="sm" variant="outline" onClick={() => { setEditing(item.id); setBody(item.message.body); setSubject(item.message.subject) }}>
+                          <Button size="sm" variant="outline" onClick={() => { setEditing(item.id); setBody(item.message.body); setSubject(item.message.subject); setEditError("") }}>
                             Edit
                           </Button>
                         ) : null}
                         {item.status === "pending" ? (
                           <>
-                            <Button size="sm" onClick={() => setStatus.mutate({ id: item.id, status: "approved" })}>Approve</Button>
-                            <Button size="sm" variant="destructive" onClick={() => setStatus.mutate({ id: item.id, status: "rejected" })}>Reject</Button>
+                            <Button size="sm" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ id: item.id, status: "approved" })}>Approve</Button>
+                            <Button size="sm" variant="destructive" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ id: item.id, status: "rejected" })}>Reject</Button>
                           </>
                         ) : null}
                         <Button size="sm" variant="secondary" onClick={() => { void copyText(item.message.body); toast.success("Message copied") }}>
@@ -112,7 +130,7 @@ export function ApprovalsPage() {
                           <Button size="sm" variant="outline" onClick={() => setOpening(item)}>Open destination</Button>
                         ) : null}
                         {item.status === "approved" ? (
-                          <Button size="sm" onClick={() => setStatus.mutate({ id: item.id, status: "completed" })}>I sent this myself</Button>
+                          <Button size="sm" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ id: item.id, status: "completed" })}>I sent this myself</Button>
                         ) : null}
                       </div>
                     </li>

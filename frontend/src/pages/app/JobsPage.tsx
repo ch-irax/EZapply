@@ -17,7 +17,7 @@ import type { EmploymentType, JobFilters, Workplace } from "@/types/domain"
 
 export function JobsPage() {
   useDocumentTitle("Jobs")
-  const [params] = useSearchParams()
+  const [params, setSearchParams] = useSearchParams()
   const query = useQuery({ queryKey: queryKeys.jobs, queryFn: () => jobService.list() })
   const save = useWorkspaceMutation((input: { id: string; saved: boolean }) => jobService.setSaved(input.id, input.saved))
   const [filters, setFilters] = useState<JobFilters>({
@@ -31,7 +31,7 @@ export function JobsPage() {
   })
 
   useEffect(() => {
-    setFilters((current) => ({ ...current, query: params.get("q") ?? current.query }))
+    setFilters((current) => ({ ...current, query: params.get("q") ?? "" }))
   }, [params])
 
   const locations = [...new Set(query.data?.map((job) => job.location) ?? [])]
@@ -76,7 +76,10 @@ export function JobsPage() {
           </Select>
           <Button
             variant="secondary"
-            onClick={() => setFilters({ query: "", workplace: "any", employmentType: "any", location: "any", savedOnly: false, minMatch: 0, sort: "match" })}
+            onClick={() => {
+              setFilters({ query: "", workplace: "any", employmentType: "any", location: "any", savedOnly: false, minMatch: 0, sort: "match" })
+              if (params.has("q")) setSearchParams({}, { replace: true })
+            }}
           >
             Clear filters
           </Button>

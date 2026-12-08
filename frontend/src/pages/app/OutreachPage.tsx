@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { EmptyState, PageHeader, QueryGate, SampleNotice } from "@/components/common/PageState"
 import { Button } from "@/components/ui/button"
-import { Select, Textarea } from "@/components/ui/input"
+import { Input, Select, Textarea } from "@/components/ui/input"
 import { OUTREACH_KINDS, OUTREACH_LABEL, TONE_LABEL, TONES } from "@/constants/labels"
 import { useDocumentTitle } from "@/hooks/useDocumentTitle"
 import { useWorkspaceMutation } from "@/hooks/useWorkspaceMutation"
@@ -25,7 +25,9 @@ export function OutreachPage() {
   const jobs = useQuery({ queryKey: queryKeys.jobs, queryFn: () => jobService.list() })
   const history = useQuery({ queryKey: queryKeys.messages, queryFn: () => outreachService.list() })
   const save = useWorkspaceMutation(outreachService.save, "Draft saved. Review it in Approval centre before you copy it.")
-  const [kind, setKind] = useState<OutreachKind>((params.get("kind") as OutreachKind) || "connection")
+  const paramKind = params.get("kind")
+  const initialKind: OutreachKind = OUTREACH_KINDS.includes(paramKind as OutreachKind) ? (paramKind as OutreachKind) : "connection"
+  const [kind, setKind] = useState<OutreachKind>(initialKind)
   const [tone, setTone] = useState<Tone>("direct")
   const [personId, setPersonId] = useState(params.get("person") ?? "")
   const [jobId, setJobId] = useState(params.get("job") ?? "")
@@ -35,6 +37,24 @@ export function OutreachPage() {
   const [draftId, setDraftId] = useState<string | undefined>()
   const [dirty, setDirty] = useState(false)
   const [formError, setFormError] = useState("")
+
+  useEffect(() => {
+    const nextKind = params.get("kind")
+    const nextPerson = params.get("person")
+    const nextJob = params.get("job")
+    if (nextKind && OUTREACH_KINDS.includes(nextKind as OutreachKind)) {
+      setKind(nextKind as OutreachKind)
+      setDirty(false)
+    }
+    if (nextPerson !== null) {
+      setPersonId(nextPerson)
+      setDirty(false)
+    }
+    if (nextJob !== null) {
+      setJobId(nextJob)
+      setDirty(false)
+    }
+  }, [params])
 
   useEffect(() => {
     if (dirty || !people.data || !jobs.data) return
@@ -116,7 +136,7 @@ export function OutreachPage() {
             {channel === "email" ? (
               <label className="block text-sm">
                 Subject
-                <input className="mt-1 h-10 w-full rounded-lg border border-border bg-card px-3 text-sm" value={subject} onChange={(event) => { setSubject(event.target.value); setDirty(true) }} />
+                <Input className="mt-1" value={subject} onChange={(event) => { setSubject(event.target.value); setDirty(true) }} />
               </label>
             ) : null}
             <label className="block text-sm">
@@ -144,11 +164,27 @@ export function OutreachPage() {
                   if (kind === "application_email" && !jobId) return setFormError("Choose a role for an application email.")
                   if (body.trim().length < 20) return setFormError("Write at least a short message.")
                   setFormError("")
-                  save.mutate({ id: draftId, kind, tone, personId, jobId: jobId || null, subject, body, variant })
+                  save.mutate(
+                    { id: draftId, kind, tone, personId, jobId: jobId || null, subject, body, variant },
+                    { onSuccess: (saved) => setDraftId((saved as { id: string }).id) },
+                  )
                 }}
               >
                 {save.isPending ? "Saving" : "Save draft"}
               </Button>
+              {draftId ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setDraftId(undefined)
+                    setDirty(false)
+                    setFormError("")
+                  }}
+                >
+                  New draft
+                </Button>
+              ) : null}
             </div>
           </section>
           <aside className="space-y-4">
@@ -176,6 +212,7 @@ export function OutreachPage() {
                         setSubject(item.subject)
                         setBody(item.body)
                         setDirty(true)
+                        setFormError("")
                       }}
                     >
                       <span className="font-medium">{OUTREACH_LABEL[item.kind]}</span>

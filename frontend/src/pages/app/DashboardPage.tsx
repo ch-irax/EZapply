@@ -61,16 +61,20 @@ export function DashboardPage() {
             <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
               <section className="rounded-xl border border-border bg-card p-4">
                 <h2 className="font-medium">Applications by stage</h2>
-                <div className="mt-3 h-56">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={analytics.data.byStage.filter((item) => item.count > 0)}>
-                      <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={0} angle={-25} textAnchor="end" height={70} />
-                      <YAxis allowDecimals={false} width={28} />
-                      <Tooltip />
-                      <Bar dataKey="count" fill="var(--primary)" radius={4} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
+                {analytics.data.byStage.every((item) => item.count === 0) ? (
+                  <p className="mt-3 text-sm text-muted-foreground">No applications tracked yet.</p>
+                ) : (
+                  <div className="mt-3 h-56">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={analytics.data.byStage.filter((item) => item.count > 0)}>
+                        <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={0} angle={-25} textAnchor="end" height={70} />
+                        <YAxis allowDecimals={false} width={28} />
+                        <Tooltip />
+                        <Bar dataKey="count" fill="var(--primary)" radius={4} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
               </section>
               <section className="rounded-xl border border-border bg-card p-4">
                 <h2 className="font-medium">Recent activity</h2>

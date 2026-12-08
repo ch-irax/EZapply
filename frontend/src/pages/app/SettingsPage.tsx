@@ -133,7 +133,15 @@ export function SettingsPage() {
           </Tabs>
         ) : null}
       </QueryGate>
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen} title="Delete this preview account" description="Type DELETE to sign out. The sample data is still here after a reload.">
+      <Dialog
+        open={deleteOpen}
+        onOpenChange={(open) => {
+          setDeleteOpen(open)
+          if (!open) form.reset()
+        }}
+        title="Delete this preview account"
+        description="Type DELETE to sign out. The sample data is still here after a reload."
+      >
         <form
           className="space-y-3"
           noValidate

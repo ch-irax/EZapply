@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
+import { useDocumentTitle } from "@/hooks/useDocumentTitle"
 import { paths } from "@/routes/paths"
 
 export function NotFoundPage() {
+  useDocumentTitle("Page not found")
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-5">
       <p className="text-sm text-muted-foreground">404</p>
