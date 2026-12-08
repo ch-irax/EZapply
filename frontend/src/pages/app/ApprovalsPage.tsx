@@ -40,16 +40,30 @@ export function ApprovalsPage() {
   }
 
   async function openDestination(item: ApprovalView) {
-    const text = item.channel === "email" ? `Subject: ${item.message.subject}\n\n${item.message.body}` : item.message.body
-    await copyText(text)
-    if (item.channel === "email") {
-      window.open(`mailto:?subject=${encodeURIComponent(item.message.subject)}&body=${encodeURIComponent(item.message.body)}`)
-      toast.success("Copied the draft and opened a mail window. EZapply does not send it.")
-    } else {
-      window.open("https://www.linkedin.com/", "_blank", "noopener,noreferrer")
-      toast.success("Copied the draft and opened LinkedIn. Paste it yourself. EZapply does not send it.")
+    try {
+      const prepared = await approvalService.prepareAction(item.id)
+      const subjectText = prepared ? prepared.subject : item.message.subject
+      const bodyText = prepared ? prepared.body : item.message.body
+      const text = item.channel === "email" ? `Subject: ${subjectText}\n\n${bodyText}` : bodyText
+      await copyText(text)
+      if (prepared?.destinationUrl) {
+        if (prepared.destinationUrl.startsWith("mailto:")) {
+          window.open(prepared.destinationUrl)
+        } else {
+          window.open(prepared.destinationUrl, "_blank", "noopener,noreferrer")
+        }
+        toast.success(prepared.manualExecutionNotice)
+      } else if (item.channel === "email") {
+        window.open(`mailto:?subject=${encodeURIComponent(subjectText)}&body=${encodeURIComponent(bodyText)}`)
+        toast.success("Copied the draft and opened a mail window. EZapply does not send it.")
+      } else {
+        window.open("https://www.linkedin.com/", "_blank", "noopener,noreferrer")
+        toast.success("Copied the draft and opened LinkedIn. Paste it yourself. EZapply does not send it.")
+      }
+      setOpening(null)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not prepare destination.")
     }
-    setOpening(null)
   }
 
   return (

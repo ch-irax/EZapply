@@ -32,6 +32,8 @@ export type ThemeChoice = "light" | "dark" | "system"
 export type SessionUser = {
   name: string
   email: string
+  accessToken?: string
+  refreshToken?: string
 }
 
 export type EducationItem = {
@@ -134,7 +136,7 @@ export type Person = {
   relevance: number
   relevanceNote: string
   source: string
-  fictional: true
+  fictional: boolean
 }
 
 export type OutreachDraft = {
@@ -153,6 +155,7 @@ export type ApprovalItem = {
   id: string
   messageId: string
   status: ApprovalStatus
+  destinationUrl?: string | null
 }
 
 export type ApprovalView = ApprovalItem & {
@@ -189,7 +192,8 @@ export type ResumeVersion = {
   format: "pdf" | "docx"
   sizeLabel: string
   addedAt: string
-  origin: "sample" | "local"
+  origin: "sample" | "local" | "backend"
+  isConfirmed?: boolean
   extraction: ResumeExtraction | null
 }
 
