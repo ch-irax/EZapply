@@ -7,14 +7,18 @@ import { useWorkspaceMutation } from "@/hooks/useWorkspaceMutation"
 import { formatWhen } from "@/lib/date"
 import { profileCompleteness } from "@/lib/profileScore"
 import { queryKeys } from "@/lib/queryClient"
-import { formatBytes } from "@/lib/utils"
 import { profileService, resumeService } from "@/services"
+import type { ResumeExtraction } from "@/types/domain"
 
 export function ResumePage() {
   useDocumentTitle("Resume")
   const resumes = useQuery({ queryKey: queryKeys.resumes, queryFn: () => resumeService.list() })
   const profile = useQuery({ queryKey: queryKeys.profile, queryFn: () => profileService.get() })
-  const add = useWorkspaceMutation(resumeService.add, "File stored in this preview. It was not read.")
+  const add = useWorkspaceMutation(resumeService.add, "Resume stored.")
+  const confirm = useWorkspaceMutation(
+    (input: { id: string; extraction: ResumeExtraction }) => resumeService.confirm(input.id, input.extraction, true),
+    "Extracted data confirmed and applied to your profile.",
+  )
   const [selected, setSelected] = useState<string>("resume_sample")
   const [error, setError] = useState("")
   const [over, setOver] = useState(false)
@@ -31,10 +35,9 @@ export function ResumePage() {
       return
     }
     setError("")
-    add.mutate(
-      { fileName: file.name, format: ext, sizeLabel: formatBytes(file.size) },
-      { onSuccess: (created) => setSelected((created as { id: string }).id) },
-    )
+    add.mutate(file, {
+      onSuccess: (created) => setSelected((created as { id: string }).id),
+    })
   }
 
   function onDrop(event: DragEvent) {
@@ -137,6 +140,15 @@ export function ResumePage() {
                     </li>
                   ))}
                 </ul>
+                {current.origin === "backend" && !current.isConfirmed ? (
+                  <Button
+                    className="mt-4"
+                    disabled={confirm.isPending}
+                    onClick={() => current.extraction && confirm.mutate({ id: current.id, extraction: current.extraction })}
+                  >
+                    {confirm.isPending ? "Confirming" : "Confirm & apply to profile"}
+                  </Button>
+                ) : null}
               </section>
             ) : (
               <section className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
