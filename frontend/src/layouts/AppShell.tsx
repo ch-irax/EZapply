@@ -26,7 +26,7 @@ import { Input } from "@/components/ui/input"
 import { queryKeys } from "@/lib/queryClient"
 import { cn } from "@/lib/utils"
 import { paths } from "@/routes/paths"
-import { approvalService, followUpService } from "@/services"
+import { approvalService, authService, followUpService } from "@/services"
 import { useAuth } from "@/state/auth"
 
 const nav = [
@@ -171,8 +171,9 @@ export function AppShell() {
                 <DropdownMenu.Item
                   className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-muted"
                   onSelect={() => {
+                    void authService.logout()
                     signOut()
-                    toast.success("Signed out of this preview")
+                    toast.success("Signed out")
                     navigate(paths.home)
                   }}
                 >

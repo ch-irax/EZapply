@@ -138,9 +138,9 @@ export function ForgotPasswordPage() {
     <form
       noValidate
       className="space-y-4"
-      onSubmit={form.handleSubmit(async () => {
+      onSubmit={form.handleSubmit(async (values) => {
         try {
-          const result = await authService.requestPasswordReset()
+          const result = await authService.requestPasswordReset(values.email)
           setMessage(result.message)
         } catch (error) {
           form.setError("root", { message: errorText(error) })

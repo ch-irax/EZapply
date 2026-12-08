@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react"
-import { SESSION_KEY } from "@/constants/sample"
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { onAuthExpired, readStoredAuth, writeStoredAuth } from "@/lib/api"
 import type { SessionUser } from "@/types/domain"
 
 type AuthValue = {
@@ -10,28 +10,31 @@ type AuthValue = {
 
 const AuthContext = createContext<AuthValue | null>(null)
 
-function readSession(): SessionUser | null {
-  try {
-    const raw = sessionStorage.getItem(SESSION_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Partial<SessionUser>
-    if (!parsed.email || !parsed.name) return null
-    return { email: parsed.email, name: parsed.name }
-  } catch {
-    return null
-  }
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<SessionUser | null>(() => readSession())
+  const [session, setSession] = useState<SessionUser | null>(() => {
+    const stored = readStoredAuth()
+    return stored ? { name: stored.name, email: stored.email } : null
+  })
+
+  useEffect(() => {
+    return onAuthExpired(() => {
+      setSession(null)
+    })
+  }, [])
 
   const signIn = useCallback((next: SessionUser) => {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ name: next.name, email: next.email }))
+    const existing = readStoredAuth()
+    writeStoredAuth({
+      name: next.name,
+      email: next.email,
+      accessToken: next.accessToken ?? existing?.accessToken,
+      refreshToken: next.refreshToken ?? existing?.refreshToken,
+    })
     setSession({ name: next.name, email: next.email })
   }, [])
 
   const signOut = useCallback(() => {
-    sessionStorage.removeItem(SESSION_KEY)
+    writeStoredAuth(null)
     setSession(null)
   }, [])
 
