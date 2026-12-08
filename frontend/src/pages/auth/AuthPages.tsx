@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
@@ -139,8 +139,12 @@ export function ForgotPasswordPage() {
       noValidate
       className="space-y-4"
       onSubmit={form.handleSubmit(async () => {
-        const result = await authService.requestPasswordReset()
-        setMessage(result.message)
+        try {
+          const result = await authService.requestPasswordReset()
+          setMessage(result.message)
+        } catch (error) {
+          form.setError("root", { message: errorText(error) })
+        }
       })}
     >
       <div>
@@ -150,6 +154,11 @@ export function ForgotPasswordPage() {
       <Field label="Email" htmlFor="forgot-email" error={form.formState.errors.email?.message}>
         <Input id="forgot-email" type="email" autoComplete="email" {...form.register("email")} />
       </Field>
+      {form.formState.errors.root ? (
+        <p role="alert" className="text-sm text-destructive">
+          {form.formState.errors.root.message}
+        </p>
+      ) : null}
       <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
         {form.formState.isSubmitting ? "Checking" : "Continue"}
       </Button>
@@ -177,6 +186,10 @@ export function ResetPasswordPage() {
     resolver: zodResolver(resetSchema),
     defaultValues: { email: SAMPLE_ACCOUNT.email, token, password: "", confirm: "" },
   })
+
+  useEffect(() => {
+    form.setValue("token", token)
+  }, [token, form])
 
   if (token.trim().length < 8) {
     return (

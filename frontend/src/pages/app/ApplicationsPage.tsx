@@ -44,7 +44,9 @@ export function ApplicationsPage() {
                   event.preventDefault()
                   setOver(stage.id)
                 }}
-                onDragLeave={() => setOver(null)}
+                onDragLeave={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(null)
+                }}
                 onDrop={(event) => onDrop(event, stage.id)}
               >
                 <h2 className="px-1 text-sm font-medium">{stage.label}</h2>
@@ -70,7 +72,7 @@ export function ApplicationsPage() {
                       </div>
                       <label className="mt-2 block text-xs text-muted-foreground">
                         Move to
-                        <Select className="mt-1 h-8" aria-label={`Move ${job.title}`} value={job.stage} onChange={(event) => move.mutate({ id: job.id, stage: event.target.value as ApplicationStage })}>
+                        <Select className="mt-1 h-8" aria-label={`Move ${job.title}`} disabled={move.isPending} value={job.stage} onChange={(event) => move.mutate({ id: job.id, stage: event.target.value as ApplicationStage })}>
                           {STAGES.map((option) => (
                             <option key={option.id} value={option.id}>{option.label}</option>
                           ))}

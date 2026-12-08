@@ -34,8 +34,13 @@ const emptyProfile: ProfileValues = {
   preferences: { roles: [], locations: [], employmentTypes: [], salaryNote: "" },
 }
 
-function messageOf(error: unknown) {
-  if (error && typeof error === "object" && "message" in error && typeof error.message === "string") return error.message
+function messageOf(error: unknown): string | undefined {
+  if (!error || typeof error !== "object") return undefined
+  if ("message" in error && typeof error.message === "string") return error.message
+  for (const value of Object.values(error)) {
+    const nested = messageOf(value)
+    if (nested) return nested
+  }
   return undefined
 }
 
@@ -99,7 +104,7 @@ export function ProfilePage() {
                   <Input id="location" {...form.register("location")} />
                 </Field>
                 <Field label="Years of experience" htmlFor="years" error={form.formState.errors.yearsOfExperience?.message}>
-                  <Input id="years" type="number" min={0} {...form.register("yearsOfExperience", { valueAsNumber: true })} />
+                  <Input id="years" type="number" min={0} {...form.register("yearsOfExperience", { setValueAs: (value) => (value === "" ? 0 : Number(value)) })} />
                 </Field>
               </div>
               <Field label="Summary" htmlFor="summary" error={form.formState.errors.summary?.message}>
@@ -126,7 +131,7 @@ export function ProfilePage() {
                 items={values.experience}
                 addLabel="role"
                 blank={() => ({ company: "", title: "", start: "", end: "", summary: "" })}
-                onChange={(experience) => form.setValue("experience", experience, { shouldDirty: true })}
+                onChange={(experience) => form.setValue("experience", experience, { shouldDirty: true, shouldValidate: true })}
                 fields={[
                   { key: "title", label: "Title" },
                   { key: "company", label: "Company" },
@@ -135,50 +140,55 @@ export function ProfilePage() {
                   { key: "summary", label: "Summary", multiline: true },
                 ]}
               />
-              {messageOf(form.formState.errors.experience) ? <p className="text-sm text-destructive">{messageOf(form.formState.errors.experience)}</p> : null}
+              {messageOf(form.formState.errors.experience) ? <p role="alert" className="text-sm text-destructive">{messageOf(form.formState.errors.experience)}</p> : null}
             </Section>
             <Section title="Education">
               <ObjectListEditor
                 items={values.education}
                 addLabel="education"
                 blank={() => ({ school: "", credential: "", year: "" })}
-                onChange={(education) => form.setValue("education", education, { shouldDirty: true })}
+                onChange={(education) => form.setValue("education", education, { shouldDirty: true, shouldValidate: true })}
                 fields={[
                   { key: "school", label: "School" },
                   { key: "credential", label: "Credential" },
                   { key: "year", label: "Year" },
                 ]}
               />
+              {messageOf(form.formState.errors.education) ? <p role="alert" className="text-sm text-destructive">{messageOf(form.formState.errors.education)}</p> : null}
             </Section>
             <Section title="Projects">
               <ObjectListEditor
                 items={values.projects}
                 addLabel="project"
                 blank={() => ({ name: "", summary: "", url: "" })}
-                onChange={(projects) => form.setValue("projects", projects, { shouldDirty: true })}
+                onChange={(projects) => form.setValue("projects", projects, { shouldDirty: true, shouldValidate: true })}
                 fields={[
                   { key: "name", label: "Name" },
                   { key: "url", label: "URL" },
                   { key: "summary", label: "Summary", multiline: true },
                 ]}
               />
+              {messageOf(form.formState.errors.projects) ? <p role="alert" className="text-sm text-destructive">{messageOf(form.formState.errors.projects)}</p> : null}
             </Section>
             <Section title="Certifications">
               <ObjectListEditor
                 items={values.certifications}
                 addLabel="certification"
                 blank={() => ({ name: "", issuer: "", year: "" })}
-                onChange={(certifications) => form.setValue("certifications", certifications, { shouldDirty: true })}
+                onChange={(certifications) => form.setValue("certifications", certifications, { shouldDirty: true, shouldValidate: true })}
                 fields={[
                   { key: "name", label: "Name" },
                   { key: "issuer", label: "Issuer" },
                   { key: "year", label: "Year" },
                 ]}
               />
+              {messageOf(form.formState.errors.certifications) ? <p role="alert" className="text-sm text-destructive">{messageOf(form.formState.errors.certifications)}</p> : null}
             </Section>
             <Section title="Job preferences">
-              <TagEditor label="Target roles" values={values.preferences.roles} placeholder="Add a role" onChange={(roles) => form.setValue("preferences.roles", roles, { shouldDirty: true })} />
-              <TagEditor label="Preferred locations" values={values.preferences.locations} placeholder="Add a location" onChange={(locations) => form.setValue("preferences.locations", locations, { shouldDirty: true })} />
+              <TagEditor label="Target roles" values={values.preferences.roles} placeholder="Add a role" onChange={(roles) => form.setValue("preferences.roles", roles, { shouldDirty: true, shouldValidate: true })} />
+              {messageOf(form.formState.errors.preferences?.roles) ? <p role="alert" className="text-sm text-destructive">{messageOf(form.formState.errors.preferences?.roles)}</p> : null}
+              <TagEditor label="Preferred locations" values={values.preferences.locations} placeholder="Add a location" onChange={(locations) => form.setValue("preferences.locations", locations, { shouldDirty: true, shouldValidate: true })} />
+              {messageOf(form.formState.errors.preferences?.locations) ? <p role="alert" className="text-sm text-destructive">{messageOf(form.formState.errors.preferences?.locations)}</p> : null}
               <fieldset>
                 <legend className="text-sm font-medium">Employment type</legend>
                 <div className="mt-2 flex flex-wrap gap-3">
@@ -189,13 +199,14 @@ export function ProfilePage() {
                         checked={types.includes(type)}
                         onChange={(event) => {
                           const next = event.target.checked ? [...types, type] : types.filter((item) => item !== type)
-                          form.setValue("preferences.employmentTypes", next, { shouldDirty: true })
+                          form.setValue("preferences.employmentTypes", next, { shouldDirty: true, shouldValidate: true })
                         }}
                       />
                       {EMPLOYMENT_LABEL[type]}
                     </label>
                   ))}
                 </div>
+                {messageOf(form.formState.errors.preferences?.employmentTypes) ? <p role="alert" className="mt-2 text-sm text-destructive">{messageOf(form.formState.errors.preferences?.employmentTypes)}</p> : null}
               </fieldset>
               <Field label="Salary note" htmlFor="salary" error={form.formState.errors.preferences?.salaryNote?.message}>
                 <Input id="salary" {...form.register("preferences.salaryNote")} />
