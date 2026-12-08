@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ezapply}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ezapply}
+      POSTGRES_DB: ${POSTGRES_DB:-ezapply}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ezapply} -d ${POSTGRES_DB:-ezapply}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ezapply}:${POSTGRES_PASSWORD:-ezapply}@postgres:5432/${POSTGRES_DB:-ezapply}
+      DATABASE_URL_SYNC: postgresql+psycopg://${POSTGRES_USER:-ezapply}:${POSTGRES_PASSWORD:-ezapply}@postgres:5432/${POSTGRES_DB:-ezapply}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-64-char-random-string-0000000000000000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:5173"]}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      - uploads:/app/uploads
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+volumes:
+  pgdata:
+  uploads:
